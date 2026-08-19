@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galaxy Gallery — Persistent Photo Vault</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+
+    <!-- Animated Background -->
+    <div class="bg-gradient"></div>
+    <div class="bg-blobs">
+        <span class="blob blob-1"></span>
+        <span class="blob blob-2"></span>
+        <span class="blob blob-3"></span>
+    </div>
+
+    <header class="header">
+        <div class="brand">
+            <div class="brand-icon"><i class="fa-solid fa-meteor"></i></div>
+            <div>
+                <h1>Galaxy Gallery</h1>
+                <p class="brand-sub">Persistent Local Photo Vault</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="header-stats">
+                <div class="stat-pill">
+                    <i class="fa-solid fa-images"></i>
+                    <span id="totalCount">0</span> Photos
+                </div>
+                <div class="stat-pill">
+                    <i class="fa-solid fa-database"></i>
+                    <span id="storageSize">0 KB</span>
+                </div>
+            </div>
+            <div class="zip-actions">
+                <input type="file" id="importZipInput" accept=".zip" hidden>
+                <button class="btn-zip" id="importZipBtn" title="Import ZIP">
+                    <i class="fa-solid fa-file-zipper"></i>
+                    <span>Import ZIP</span>
+                </button>
+                <button class="btn-zip export" id="exportZipBtn" title="Export as ZIP">
+                    <i class="fa-solid fa-box-archive"></i>
+                    <span>Export ZIP</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- Upload Zone -->
+        <section class="upload-zone" id="uploadZone">
+            <input type="file" id="imageInput" accept="image/*" multiple hidden>
+            <div class="upload-content">
+                <div class="upload-icon">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                </div>
+                <h2>Drop your moments here</h2>
+                <p>Drag & drop images or click to browse</p>
+                <button class="btn-primary" id="browseBtn">
+                    <i class="fa-solid fa-folder-open"></i> Browse Files
+                </button>
+                <p class="upload-hint">Supports JPG, PNG, WEBP, GIF • Stored locally in your browser</p>
+            </div>
+        </section>
+
+        <!-- Toolbar -->
+        <section class="toolbar" id="toolbar" style="display:none;">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="searchInput" placeholder="Search by name...">
+            </div>
+            <div class="toolbar-actions">
+                <button class="btn-ghost" id="filterFavBtn" title="Show Favorites Only">
+                    <i class="fa-regular fa-heart"></i> Favorites Only
+                </button>
+                <select id="sortSelect" class="sort-select">
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                    <option value="name-asc">Name A-Z</option>
+                    <option value="name-desc">Name Z-A</option>
+                </select>
+                <button class="btn-ghost" id="clearAllBtn" title="Clear all">
+                    <i class="fa-solid fa-trash-can"></i> Clear All
+                </button>
+            </div>
+        </section>
+
+        <!-- Gallery Grid -->
+        <section class="gallery" id="galleryContainer"></section>
+
+        <!-- Empty State -->
+        <section class="empty-state" id="emptyState">
+            <div class="empty-icon"><i class="fa-regular fa-image"></i></div>
+            <h3>No photos yet</h3>
+            <p>Your gallery is empty. Upload your first image to start building your collection.</p>
+        </section>
+
+    </main>
+
+    <!-- Lightbox -->
+    <div class="lightbox" id="lightbox">
+        <div class="lightbox-header">
+            <div class="lightbox-info">
+                <div class="lightbox-title-container">
+                    <span id="lightboxName">Image</span>
+                    <button class="lb-btn-small" id="renameBtn" title="Rename Photo"><i class="fa-solid fa-pen"></i></button>
+                </div>
+                <div id="lightboxRenameBox" class="lightbox-rename-box" style="display: none;">
+                    <input type="text" id="lightboxRenameInput" placeholder="Enter new name...">
+                    <button class="lb-btn-confirm" id="saveRenameBtn"><i class="fa-solid fa-check"></i></button>
+                    <button class="lb-btn-cancel" id="cancelRenameBtn"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <span class="lightbox-counter">
+                    <span id="currentIndexLabel">0</span> / <span id="totalCountLabel">0</span>
+                </span>
+            </div>
+            <div class="lightbox-actions">
+                <button class="lb-btn" id="favoriteBtn" title="Favorite"><i class="fa-regular fa-heart"></i></button>
+                <button class="lb-btn" id="playBtn" title="Play Slideshow"><i class="fa-solid fa-play"></i></button>
+                <span class="lb-divider"></span>
+                <button class="lb-btn" id="zoomOutBtn" title="Zoom Out"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+                <span class="zoom-level" id="zoomLevel">100%</span>
+                <button class="lb-btn" id="zoomInBtn" title="Zoom In"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+                <button class="lb-btn" id="resetZoomBtn" title="Reset Zoom"><i class="fa-solid fa-arrows-to-circle"></i></button>
+                <span class="lb-divider"></span>
+                <button class="lb-btn" id="downloadBtn" title="Download"><i class="fa-solid fa-download"></i></button>
+                <button class="lb-btn" id="fullscreenBtn" title="Fullscreen"><i class="fa-solid fa-expand"></i></button>
+                <button class="lb-btn" id="deleteLbBtn" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                <button class="lb-btn close" id="closeBtn" title="Close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+        </div>
+
+        <button class="nav-btn prev-btn" id="prevBtn"><i class="fa-solid fa-chevron-left"></i></button>
+
+        <div class="lightbox-stage" id="lightboxStage">
+            <img class="lightbox-img" id="lightboxImg" src="" alt="Full view" draggable="false">
+        </div>
+
+        <button class="nav-btn next-btn" id="nextBtn"><i class="fa-solid fa-chevron-right"></i></button>
+
+        <div class="lightbox-caption" id="lightboxCaption"></div>
+        <div class="lightbox-hint" id="lightboxHint">Double-click to zoom • Scroll to zoom • Drag to pan</div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Confirm Modal -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal">
+            <div class="modal-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <h3 id="confirmTitle">Are you sure?</h3>
+            <p id="confirmText">This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button class="btn-ghost" id="confirmCancel">Cancel</button>
+                <button class="btn-danger" id="confirmOk">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ZIP Progress Modal -->
+    <div class="modal-overlay" id="zipProgressModal">
+        <div class="modal zip-modal">
+            <div class="zip-modal-icon" id="zipModalIcon">
+                <i class="fa-solid fa-box-archive fa-spin"></i>
+            </div>
+            <h3 id="zipModalTitle">Processing...</h3>
+            <p id="zipModalText">Please wait.</p>
+            <div class="zip-progress-bar">
+                <div class="zip-progress-fill" id="zipProgressFill"></div>
+            </div>
+            <span class="zip-progress-label" id="zipProgressLabel">0%</span>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
